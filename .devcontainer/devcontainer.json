@@ -1,0 +1,175 @@
+{
+	"image": "mcr.microsoft.com/vscode/devcontainers/base:ubuntu-24.04",
+	"features": {
+		"ghcr.io/devcontainers/features/common-utils:2": {},
+		"ghcr.io/devcontainers/features/docker-in-docker:2": {},
+		"ghcr.io/devcontainers/features/rust:1": {
+			"version": "1.86.0"
+		},
+		"ghcr.io/devcontainers/features/python:1": {},
+		"ghcr.io/devcontainers-community/features/llvm:3": {
+			"version": 19
+		},
+		"ghcr.io/anthropics/devcontainer-features/claude-code:latest": {}
+	},
+	"postCreateCommand": "./.devcontainer/postCreateCommand.sh",
+	"remoteEnv": {
+		"PATH": "${containerEnv:PATH}:/home/vscode/.local/bin:${containerWorkspaceFolder}/scripts"
+	},
+	"runArgs": [
+		"--ulimit",
+		"stack=1073741824", // 1 GiB
+	],
+	"hostRequirements": { "gpu": "optional" },
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"C_Cpp.intelliSenseEngine": "disabled",
+				"clangd.fallbackFlags": [
+					"-Wall",
+					"-Wextra",
+					"-Wshadow",
+					"-Wconversion",
+					"-Wno-sign-conversion",
+					"-std=c++20",
+					"-DYOSUPO_LOCAL",
+					"-I",
+					"/home/vscode/ac-library",
+					"-I",
+					"/home/vscode/yosupo-library/src",
+					"-I",
+					"/home/vscode/fastfps/src"
+				],
+				"[cpp]": {
+					"editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd"
+				},
+				"tasks": {
+					"tasks": [
+						{
+							"type": "process",
+							"label": "cpp: build",
+							"command": "cxx_build.sh",
+							"args": [
+								"${file}",
+								"-Og",
+								"-g",
+								"-fsanitize=undefined,address"
+							],
+							"group": {
+								"kind": "build"
+							}
+						},
+						{
+							"type": "process",
+							"label": "cpp: build (opt)",
+							"command": "cxx_build.sh",
+							"args": [
+								"${file}",
+								"-O2"
+							],
+							"group": {
+								"kind": "build"
+							}
+						},
+						{
+							"type": "process",
+							"label": "cpp: run",
+							"command": "time",
+							"args": [
+								"-v",
+								"${fileDirname}${/}${fileBasenameNoExtension}"
+							],
+							"dependsOn": [
+								"cpp: build"
+							],
+							"group": {
+								"kind": "test"
+							}
+						},
+						{
+							"type": "process",
+							"label": "cpp: run (opt)",
+							"command": "time",
+							"args": [
+								"-v",
+								"${fileDirname}${/}${fileBasenameNoExtension}"
+							],
+							"dependsOn": [
+								"cpp: build (opt)"
+							],
+							"group": {
+								"kind": "test"
+							}
+						},
+						{
+							"type": "process",
+							"label": "cpp: test",
+							"command": "pipx",
+							"args": [
+								"run",
+								"${workspaceFolder}/scripts/test.py",
+								"${fileDirname}${/}${fileBasenameNoExtension}",
+							],
+							"dependsOn": [
+								"cpp: build"
+							],
+							"group": {
+								"kind": "test",
+								"isDefault": true
+							}
+						},
+						{
+							"type": "process",
+							"label": "cpp: test (opt)",
+							"command": "pipx",
+							"args": [
+								"run",
+								"${workspaceFolder}/scripts/test.py",
+								"${fileDirname}${/}${fileBasenameNoExtension}",
+							],
+							"dependsOn": [
+								"cpp: build (opt)"
+							],
+							"group": {
+								"kind": "test"
+							}
+						},
+						{
+							"type": "process",
+							"label": "cpp: bundle",
+							"command": "cxx_bundle.sh",
+							"args": [
+								"${file}"
+							],
+							"problemMatcher": [],
+							"group": {
+								"kind": "none"
+							}
+						}
+					]
+				},
+				"launch": {
+					"version": "0.2.0",
+					"configurations": [
+						{
+							"name": "cpp: debug",
+							"type": "lldb",
+							"request": "launch",
+							"program": "${fileDirname}/${fileBasenameNoExtension}",
+							"preLaunchTask": "cpp: build"
+						}
+					],
+					"compounds": []
+				}
+			},
+			"extensions": [
+				"ms-vsliveshare.vsliveshare",
+				"llvm-vs-code-extensions.vscode-clangd",
+				"vadimcn.vscode-lldb",
+				"ms-python.python",
+				"ms-toolsai.jupyter",
+				"rust-lang.rust-analyzer"
+			]
+		}
+	}
+}
